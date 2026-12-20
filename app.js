@@ -4,7 +4,8 @@
 // Strona tylko czyta kanał, więc nie potrzebuje żadnego klucza.
 // Pola kanału: field1 = temperatura (średnia z godziny), field2 = restart
 // (minuty przerwy, -1 = nieznane), field3 = sygnał GSM w dBm,
-// status = przyczyna restartu.
+// status = przyczyna restartu, field4 = stan konta karty SIM w zł,
+// field5 = data ważności konta jako liczba RRRRMMDD.
 // ============================================================================
 "use strict";
 
@@ -34,12 +35,16 @@ const RESTARTS_SHOWN = 4;
 // Progi mocy sygnału LTE (RSRP) takie same jak w programie termometru (gsm.cpp).
 const SIGNAL_LEVELS = [[-90, "bardzo dobry"], [-100, "dobry"], [-110, "średni"], [-120, "słaby"]];
 
+// Kiedy prosić o doładowanie: tak samo jak w SMS-ach termometru (sim_account.h).
+const LOW_BALANCE_PLN = 2;
+const EXPIRY_WARNING_DAYS = 2;
+
 const CACHE_KEY = "termometr-dane";
 const RANGE_KEY = "termometr-okres";
 
 const $ = (id) => document.getElementById(id);
 
-let data = null;          // { measurements, restarts, fetchedAt }
+let data = null;          // { measurements, restarts, account, fetchedAt }
 let fetchFailed = false;
 let loading = false;
 let range = "24h";
@@ -104,12 +109,17 @@ function toNumber(text) {
 function parseFeeds(feeds) {
   const measurements = [];
   const restarts = [];
+  let account = null; // najnowszy znany stan konta
   for (const feed of feeds) {
     const time = Date.parse(feed.created_at);
     if (!Number.isFinite(time)) continue;
     const temperature = toNumber(feed.field1);
     const outage = toNumber(feed.field2);
     if (temperature !== null) measurements.push({ time, temperature, signal: toNumber(feed.field3) });
+    const balance = toNumber(feed.field4);
+    if (balance !== null && (account === null || time > account.time)) {
+      account = { time, balance, valid: toNumber(feed.field5) };
+    }
     if (outage !== null) {
       const cause = String(feed.status ?? "").replace(/^Restart:\s*/, "").trim();
       restarts.push({ time, outage, cause: cause || "nieznana przyczyna" });
@@ -117,7 +127,7 @@ function parseFeeds(feeds) {
   }
   measurements.sort((a, b) => a.time - b.time);
   restarts.sort((a, b) => b.time - a.time);
-  return { measurements, restarts };
+  return { measurements, restarts, account };
 }
 
 async function load() {
@@ -389,6 +399,38 @@ function renderRestarts(restarts) {
   more.textContent = showAllRestarts ? "Pokaż tylko ostatnie" : `Pokaż wszystkie (${restarts.length})`;
 }
 
+// Data RRRRMMDD jako początek dnia w UTC; służy tylko do liczenia dni i wypisania.
+function dateFromNumber(value) {
+  const ms = Date.UTC(Math.floor(value / 10000), (Math.floor(value / 100) % 100) - 1, value % 100);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function renderAccount(now) {
+  const account = data?.account ?? null;
+  $("accountCard").hidden = account === null;
+  if (account === null) return;
+
+  $("accountBalance").textContent = `${formatNumber(account.balance, 2)} zł`;
+  const valid = account.valid === null ? null : dateFromNumber(account.valid);
+  let daysLeft = null;
+  if (valid !== null) {
+    const [day, month, year] = keyFormat.format(now).split(".").map(Number);
+    daysLeft = Math.round((valid - Date.UTC(year, month - 1, day)) / DAY);
+  }
+  $("accountValid").textContent = valid === null ? "–"
+    : new Date(valid).toLocaleDateString("pl-PL", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "numeric" });
+  $("accountDays").textContent = daysLeft === null ? ""
+    : daysLeft < 0 ? "termin minął" : daysLeft === 0 ? "ostatni dzień" : daysLeft === 1 ? "jeszcze 1 dzień" : `jeszcze ${daysLeft} dni`;
+
+  const expiring = daysLeft !== null && daysLeft <= EXPIRY_WARNING_DAYS;
+  const low = account.balance < LOW_BALANCE_PLN;
+  $("accountWarning").hidden = !(expiring || low);
+  $("accountWarning").textContent = expiring
+    ? "Doładuj kartę. Po terminie termometr przestanie wysyłać dane."
+    : "Doładuj kartę. Na koncie zostało mało środków.";
+  $("accountChecked").textContent = `Sprawdzone: ${formatWhen(account.time)}. Termometr sprawdza konto raz dziennie.`;
+}
+
 function renderTable(measurements) {
   const rows = [...measurements].reverse().map((m) => {
     const row = document.createElement("tr");
@@ -434,6 +476,7 @@ function render() {
   renderHero(now);
   renderCharts(now, from, measurements);
   renderStats(measurements);
+  renderAccount(now);
   renderRestarts(data ? data.restarts.filter(inRange) : []);
   renderTable(measurements);
 }

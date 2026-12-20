@@ -110,6 +110,8 @@ button:disabled { color: var(--muted); cursor: default; }
 .stats dt { color: var(--muted); font-size: 14px; }
 .stats dd:first-of-type { font-size: 20px; font-weight: 600; }
 .stats .muted { font-size: 13px; }
+.stats.two { grid-template-columns: repeat(2, 1fr); }
+#accountChecked { margin-top: 12px; }
 
 #restartList { list-style: none; }
 #restartList li { padding: 10px 0; border-top: 1px solid var(--grid); }

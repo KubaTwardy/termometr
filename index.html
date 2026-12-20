@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- ?v=N podbijamy przy każdej zmianie, żeby przeglądarka nie użyła starej kopii -->
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main>
@@ -53,6 +53,16 @@
       <div id="signalChart" class="chart" tabindex="0" role="img"></div>
     </section>
 
+    <section id="accountCard" class="card" hidden>
+      <h2>Karta SIM</h2>
+      <dl class="stats two">
+        <div><dt>Stan konta</dt><dd id="accountBalance"></dd></div>
+        <div><dt>Ważne do</dt><dd id="accountValid"></dd><dd id="accountDays" class="muted"></dd></div>
+      </dl>
+      <p id="accountWarning" class="notice" hidden></p>
+      <p id="accountChecked" class="muted"></p>
+    </section>
+
     <section class="card">
       <h2>Restarty</h2>
       <p id="restartSummary" class="muted"></p>
@@ -73,6 +83,6 @@
 
   <footer class="muted">Nowy odczyt pojawia się tuż po każdej pełnej godzinie. To średnia z czterech pomiarów.</footer>
 </main>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
