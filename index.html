@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<title>Termometr działka</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<!-- ?v=N podbijamy przy każdej zmianie, żeby przeglądarka nie użyła starej kopii -->
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Termometr działka</h1>
+    <button id="refresh" type="button">Odśwież</button>
+  </header>
+
+  <!-- Ostrzeżenie: brak nowych danych albo brak połączenia -->
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <section class="hero" aria-live="polite">
+    <p id="heroLabel" class="label">Temperatura</p>
+    <p id="heroValue" class="hero-value">…</p>
+    <p id="heroTime" class="muted">Pobieram dane</p>
+  </section>
+
+  <div class="ranges" role="group" aria-label="Okres">
+    <button type="button" data-range="24h">24 godziny</button>
+    <button type="button" data-range="7d">7 dni</button>
+    <button type="button" data-range="30d">30 dni</button>
+  </div>
+
+  <div id="content">
+    <section class="card">
+      <h2>Temperatura (°C)</h2>
+      <div id="temperatureChart" class="chart" tabindex="0" role="img"></div>
+      <dl class="stats">
+        <div><dt>Najniższa</dt><dd id="minValue">–</dd><dd id="minTime" class="muted"></dd></div>
+        <div><dt>Średnia</dt><dd id="avgValue">–</dd></div>
+        <div><dt>Najwyższa</dt><dd id="maxValue">–</dd><dd id="maxTime" class="muted"></dd></div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Zasięg GSM (dBm)</h2>
+      <p id="signalNow" class="muted"></p>
+      <div id="signalChart" class="chart" tabindex="0" role="img"></div>
+    </section>
+
+    <section class="card">
+      <h2>Restarty</h2>
+      <p id="restartSummary" class="muted"></p>
+      <ul id="restartList"></ul>
+      <button id="restartMore" type="button" hidden></button>
+    </section>
+
+    <details class="card">
+      <summary>Wszystkie pomiary w tabeli</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Czas</th><th>Temperatura</th><th>Zasięg</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <footer class="muted">Nowy odczyt pojawia się tuż po każdej pełnej godzinie. To średnia z czterech pomiarów.</footer>
+</main>
+<script src="app.js?v=4"></script>
+</body>
+</html>
